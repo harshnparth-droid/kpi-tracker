@@ -44,6 +44,7 @@ def now() -> datetime:
 
 
 def today_et() -> date:
+    """Calendar date in America/New_York. The day changes at midnight Eastern, not UTC."""
     return as_et(now()).date()
 
 

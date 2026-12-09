@@ -158,3 +158,35 @@ def test_all_stats_table_sorts_by_ap_then_closes_then_dials(app, client):
     history = client.get("/months").get_data(as_text=True)
     assert "Monthly History" in history
     assert 'data-month="2026-12" data-user="ada"' in history
+
+
+def test_dials_leaderboard_ranks_only_dials(app, client):
+    signup(client, "Amy", "Cole")
+    with app.app_context():
+        _agent(app, "ben", "Ben Ortiz")
+        _activity("amy", date(2026, 12, 9), 5, 0, 0, 0)
+        _activity("ben", date(2026, 12, 9), 30, 0, 0, 0)
+        _activity("amy", date(2026, 12, 1), 100, 0, 0, 0)
+        _add_sale("amy", datetime(2026, 12, 9, 15, 0, tzinfo=timezone.utc), 900_000)
+        _add_sale("ben", datetime(2026, 12, 9, 15, 0, tzinfo=timezone.utc), 10_000)
+    dials_today = client.get("/leaderboard?view=dials&period=today").get_data(as_text=True)
+    assert 'data-board="dials"' in dials_today
+    assert dials_today.find('data-user="ben"') < dials_today.find('data-user="amy"')
+    assert 'data-user="ben" data-value="30"' in dials_today
+    assert 'data-user="amy" data-value="5"' in dials_today
+    assert 'data-stat="closes"' not in dials_today
+    assert "Today" in dials_today
+    assert "This Week" in dials_today
+    assert "This Month" in dials_today
+    assert "This Year" in dials_today
+    dials_week = client.get("/leaderboard?view=dials&period=week").get_data(as_text=True)
+    assert dials_week.find('data-user="ben"') < dials_week.find('data-user="amy"')
+    dials_month = client.get("/leaderboard?view=dials&period=month").get_data(as_text=True)
+    assert dials_month.find('data-user="amy"') < dials_month.find('data-user="ben"')
+    assert 'data-user="amy" data-value="105"' in dials_month
+    dials_year = client.get("/leaderboard?view=dials&period=year").get_data(as_text=True)
+    assert 'data-user="amy" data-value="105"' in dials_year
+    stats = client.get("/leaderboard?period=today").get_data(as_text=True)
+    assert 'data-board="dials"' not in stats
+    assert "All stats" in stats
+    assert stats.find('data-user="amy"') < stats.find('data-user="ben"')

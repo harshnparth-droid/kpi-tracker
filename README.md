@@ -21,7 +21,7 @@ Deactivating an agent hides them from the leaderboard and blocks login. Removing
 
 ## What agents log
 
-**Daily Tracker** is the page after login. It shows one date, today by default, and does not accept a future date. Dials, pick ups, appointments, and sits save on each tap into that day’s activity row. Closes and AP save on each tap into that day’s sales, which is what the leaderboard already totals. Existing logged numbers show up on the date they were entered. Minus stops at zero.
+**Daily Tracker** is the page after login. It shows one date, today by default, and does not accept a future date. Today is the America/New_York date, so the count starts over at midnight Eastern rather than midnight UTC. Each day is stored on its own and is not cleared when the next day starts. Dials, pick ups, appointments, and sits save on each tap into that day’s activity row. Closes and AP save on each tap into that day’s sales, which is what the leaderboard already totals. Earlier days stay on the date picker. Minus stops at zero.
 
 **Log a sale:** submission date and time (defaults to now, Eastern, and can be edited when someone logs later), optional client first name or initials, carrier, product, annual premium, and notes. Each sale is one close and adds its premium. Agents edit and delete their own sales. Harsh can do that for anyone.
 
@@ -52,7 +52,7 @@ The home page shows the next paycheck, a countdown to the next Wednesday 4:00 PM
 
 ## Leaderboard
 
-The default view is an **All stats** table: one row per active agent, including zeros, with Rank, Agent, Dials, Pick Ups, Appts, Sits, Closes, and AP. A Team Total row is at the bottom. Column headers sort that column descending through `?metric=`, and the same metric links still work. The default sort is AP, then closes, then dials. The first three places use gold, silver, and bronze. Today, This Week (Monday–Sunday), and This Month are the main tabs. This Year and All Time are secondary. A month picker opens any month from the first stored entry through the current month, and that month uses the same table.
+The default view is an **All stats** table: one row per active agent, including zeros, with Rank, Agent, Dials, Pick Ups, Appts, Sits, Closes, and AP. A Team Total row is at the bottom. Column headers sort that column descending through `?metric=`, and the same metric links still work. The default sort is AP, then closes, then dials. The first three places use gold, silver, and bronze. **Dials** is a separate ranking on the same page: active agents ordered only by dials. Today, This Week (Monday–Sunday), and This Month are the main tabs. This Year and All Time are secondary. A month picker opens any month from the first stored entry through the current month, and that month uses the same view.
 
 **Monthly History** lists each of those months with team totals and every agent's numbers for that month. Activity and sales rows stay in the database. CSV export accepts `?month=YYYY-MM` and otherwise includes every month.
 

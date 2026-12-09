@@ -227,10 +227,13 @@ def more():
 def leaderboard():
     period = request.args.get("period", "today")
     metric = request.args.get("metric", "ap")
+    view = request.args.get("view", "stats")
     if period not in {item[0] for item in BOARD_PERIODS}:
         period = "today"
     if metric not in {item[0] for item in BOARD_METRICS}:
         metric = "ap"
+    if view not in {"stats", "dials"}:
+        view = "stats"
     today = today_et()
     explicit_month = (request.args.get("month") or "").strip()
     selected_month = ""
@@ -250,15 +253,21 @@ def leaderboard():
         .all()
     )
     totals = totals_map([agent.id for agent in agents], start, end)
-    ranked = sorted(
-        agents,
-        key=lambda agent: (
-            -metric_value(totals[agent.id], metric),
-            -totals[agent.id].closes,
-            -totals[agent.id].dials,
-            agent.display_name.lower(),
-        ),
-    )
+    if view == "dials":
+        ranked = sorted(
+            agents,
+            key=lambda agent: (-totals[agent.id].dials, agent.display_name.lower()),
+        )
+    else:
+        ranked = sorted(
+            agents,
+            key=lambda agent: (
+                -metric_value(totals[agent.id], metric),
+                -totals[agent.id].closes,
+                -totals[agent.id].dials,
+                agent.display_name.lower(),
+            ),
+        )
     rows = []
     for index, agent in enumerate(ranked):
         agent_totals = totals[agent.id]
@@ -266,7 +275,8 @@ def leaderboard():
             {
                 "username": agent.username,
                 "name": agent.display_name,
-                "value": metric_value(agent_totals, metric),
+                "value": agent_totals.dials if view == "dials" else metric_value(agent_totals, metric),
+                "label": f"{agent_totals.dials:,}",
                 "cells": {key: _stat_label(agent_totals, key) for key, _label in BOARD_METRICS},
                 "place": index + 1,
                 "highlight": index < 3,
@@ -283,6 +293,7 @@ def leaderboard():
         team_cells=team_cells,
         period=period,
         metric=metric,
+        view=view,
         metric_label=dict(BOARD_METRICS)[metric],
         periods=BOARD_PERIODS,
         metrics=BOARD_METRICS,

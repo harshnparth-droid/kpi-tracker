@@ -2,6 +2,7 @@
 {% block title %}Daily Tracker · KPI TRACKER{% endblock %}
 {% block content %}
 <h1>Daily Tracker</h1>
+<p class="hint">Today starts over at midnight Eastern. Each day stays saved, and earlier days stay on the date picker.</p>
 <form class="date-form" method="get" action="{{ url_for('main.home') }}">
   <label>Date
     <input type="date" name="date" value="{{ day.isoformat() }}" max="{{ today.isoformat() }}" onchange="this.form.submit()">

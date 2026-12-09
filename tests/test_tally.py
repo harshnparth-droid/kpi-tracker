@@ -1,9 +1,9 @@
-from datetime import date
+from datetime import date, datetime, timezone
 
 from app.db import Session
 from app.models import ActivityEntry, Goal, Sale, User
 from app.stats import day_sales
-from app.timeutil import now, to_naive_utc
+from app.timeutil import now, today_et, to_naive_utc
 from tests.conftest import csrf, signup
 
 
@@ -113,3 +113,58 @@ def test_upgrade_does_not_drop_rows(app):
         kept = Session.get(User, user_id)
         assert kept is not None
         assert kept.display_name == "Keep Me"
+
+
+def test_tally_day_resets_at_midnight_eastern_and_keeps_history(app, client):
+    app.config["NOW"] = lambda: datetime(2026, 12, 10, 4, 30, tzinfo=timezone.utc)
+    with app.app_context():
+        assert today_et().isoformat() == "2026-12-09"
+    signup(client, "Ada", "Test")
+    page = client.get("/").get_data(as_text=True)
+    assert 'value="2026-12-09"' in page
+    assert 'max="2026-12-09"' in page
+    token = _token(client)
+    _post(client, token, "dials:add:10", day="2026-12-09")
+    _post(client, token, "closes:inc", day="2026-12-09")
+
+    app.config["NOW"] = lambda: datetime(2026, 12, 10, 4, 59, tzinfo=timezone.utc)
+    with app.app_context():
+        assert today_et().isoformat() == "2026-12-09"
+    late = client.get("/").get_data(as_text=True)
+    assert 'value="2026-12-09"' in late
+    assert 'data-count="dials">10' in late
+
+    app.config["NOW"] = lambda: datetime(2026, 12, 10, 5, 0, tzinfo=timezone.utc)
+    with app.app_context():
+        assert today_et().isoformat() == "2026-12-10"
+    fresh = client.get("/").get_data(as_text=True)
+    assert 'value="2026-12-10"' in fresh
+    assert 'max="2026-12-10"' in fresh
+    assert 'data-count="dials">0' in fresh
+    assert 'data-count="closes">0' in fresh
+    _post(client, token, "dials:inc", day="2026-12-11")
+    kept = client.get("/?date=2026-12-09").get_data(as_text=True)
+    assert 'data-count="dials">10' in kept
+    assert 'data-count="closes">1' in kept
+    _post(client, token, "dials:add:3", day="2026-12-10")
+    with app.app_context():
+        user = Session.query(User).filter_by(username="ada").one()
+        rows = (
+            Session.query(ActivityEntry)
+            .filter_by(user_id=user.id)
+            .order_by(ActivityEntry.entry_date.asc())
+            .all()
+        )
+        assert [(row.entry_date.isoformat(), row.dials) for row in rows] == [
+            ("2026-12-09", 10),
+            ("2026-12-10", 3),
+        ]
+        assert day_sales(user.id, date(2026, 12, 9))[0] == 1
+        assert day_sales(user.id, date(2026, 12, 10))[0] == 0
+
+    app.config["NOW"] = lambda: datetime(2026, 7, 10, 3, 59, tzinfo=timezone.utc)
+    with app.app_context():
+        assert today_et().isoformat() == "2026-07-09"
+    app.config["NOW"] = lambda: datetime(2026, 7, 10, 4, 0, tzinfo=timezone.utc)
+    with app.app_context():
+        assert today_et().isoformat() == "2026-07-10"

@@ -2,20 +2,29 @@
 {% block title %}Leaderboard · KPI TRACKER{% endblock %}
 {% block content %}
 <h1>Leaderboard</h1>
+<div class="tabs" role="tablist">
+  <a class="tab {% if view != 'dials' %}on{% endif %}" href="{{ url_for('main.leaderboard', period=tab_period or period, month=selected_month or None) }}">All stats</a>
+  <a class="tab {% if view == 'dials' %}on{% endif %}" href="{{ url_for('main.leaderboard', view='dials', period=tab_period or period, month=selected_month or None) }}">Dials</a>
+</div>
+{% if view != 'dials' %}
 <p class="lead">All stats for active agents, including zeros. Closes and AP come from logged sales. Tap a column to sort. Times are Eastern. This week is Monday–Sunday.</p>
+{% else %}
+<p class="lead">Ranked by dials only. Active agents, including zeros. Times are Eastern. This week is Monday–Sunday.</p>
+{% endif %}
 <div class="tabs" role="tablist">
   {% for key, label, primary in periods if primary %}
-  <a class="tab {% if tab_period == key %}on{% endif %}" href="{{ url_for('main.leaderboard', period=key, metric=metric) }}">{{ label }}</a>
+  <a class="tab {% if tab_period == key %}on{% endif %}" href="{{ url_for('main.leaderboard', period=key, metric=metric, view='dials' if view == 'dials' else None) }}">{{ label }}</a>
   {% endfor %}
 </div>
 <div class="tabs tabs-secondary" role="tablist">
   {% for key, label, primary in periods if not primary %}
-  <a class="tab secondary {% if tab_period == key %}on{% endif %}" href="{{ url_for('main.leaderboard', period=key, metric=metric) }}">{{ label }}</a>
+  <a class="tab secondary {% if tab_period == key %}on{% endif %}" href="{{ url_for('main.leaderboard', period=key, metric=metric, view='dials' if view == 'dials' else None) }}">{{ label }}</a>
   {% endfor %}
 </div>
 <form class="month-form" method="get" action="{{ url_for('main.leaderboard') }}">
   <input type="hidden" name="period" value="month">
   <input type="hidden" name="metric" value="{{ metric }}">
+  {% if view == 'dials' %}<input type="hidden" name="view" value="dials">{% endif %}
   <label>Month
     <select name="month" onchange="this.form.submit()">
       <option value="">Choose a month</option>
@@ -25,6 +34,22 @@
     </select>
   </label>
 </form>
+{% if view == 'dials' %}
+{% if bounds %}<p class="hint">{{ bounds }} · ET · Dials</p>{% else %}<p class="hint">All time · Dials</p>{% endif %}
+{% if rows %}
+<ol class="board" data-board="dials">
+  {% for row in rows %}
+  <li class="board-row {% if row.highlight %}place-{{ row.place }}{% endif %}" data-rank="{{ row.place }}" data-user="{{ row.username }}" data-value="{{ row.value }}">
+    <span class="rank">{{ row.place }}</span>
+    <span class="who">{{ row.name }}</span>
+    <span class="val">{{ row.label }}</span>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<p class="empty">No agents on the board yet. A new login shows up here right away.</p>
+{% endif %}
+{% else %}
 <div class="chips">
   {% for key, label in metrics %}
   <a class="chip {% if metric == key %}on{% endif %}" href="{{ url_for('main.leaderboard', period='month' if selected_month else period, metric=key, month=selected_month or None) }}">{{ label }}</a>
@@ -71,6 +96,7 @@
 </div>
 {% else %}
 <p class="empty">No agents on the board yet. A new login shows up here right away.</p>
+{% endif %}
 {% endif %}
 <p><a href="{{ url_for('main.monthly_history') }}">Monthly History</a></p>
 {% endblock %}
