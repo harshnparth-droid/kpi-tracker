@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Team · KPI TRACKER{% endblock %}
+{% block content %}
+<h1>Team</h1>
+<div class="tabs">
+  {% for key, label in periods %}
+  <a class="tab {% if period == key and (not selected_month or selected_month == months[0].value or key != 'month') %}on{% endif %}" href="{{ url_for('admin.dashboard', period=key) }}">{{ label }}</a>
+  {% endfor %}
+</div>
+<form class="month-form" method="get" action="{{ url_for('admin.dashboard') }}">
+  <label>Month
+    <select name="month" onchange="this.form.submit()">
+      <option value="">Choose a month</option>
+      {% for month in months %}
+      <option value="{{ month.value }}" {% if month.value == selected_month %}selected{% endif %}>{{ month.label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+</form>
+<section class="card">
+  <h2>Team totals{% if selected_month %} · {{ month_label }}{% endif %}</h2>
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Dials</span><strong>{{ team.dials }}</strong></div>
+    <div class="stat"><span class="stat-label">Pick Ups</span><strong>{{ team.pickups }}</strong></div>
+    <div class="stat"><span class="stat-label">Appts</span><strong>{{ team.appointments }}</strong></div>
+    <div class="stat"><span class="stat-label">Sits</span><strong>{{ team.sits }}</strong></div>
+    <div class="stat"><span class="stat-label">Closes</span><strong>{{ team.closes }}</strong></div>
+    <div class="stat"><span class="stat-label">AP</span><strong>{{ team.ap_cents|money }}</strong></div>
+  </div>
+  <p class="ratios">
+    <span>Pick up {{ team.ratios.pickup|pct }}</span>
+    <span>Appt {{ team.ratios.appt|pct }}</span>
+    <span>Sit {{ team.ratios.sit|pct }}</span>
+    <span>Close {{ team.ratios.close|pct }}</span>
+  </p>
+</section>
+<section class="card">
+  <h2>Not logged today</h2>
+  {% if missing %}
+  <ul>
+    {% for agent in missing %}<li class="missing">{{ agent.display_name }}</li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">Every active agent has activity or a sale today.</p>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>Next paycheck ({{ payday_label }})</h2>
+  <p class="hint">Upfront advance only. {{ bonus_note }}</p>
+  {% for row in rows %}
+  <article class="person">
+    <strong>{{ row.agent.display_name }}</strong>
+    <span>{{ row.paycheck_upfront }} · {{ row.paycheck_count }} sales</span>
+  </article>
+  {% else %}
+  <p class="hint">No active agents.</p>
+  {% endfor %}
+</section>
+<section class="card">
+  <h2>{{ month_label }} bonus</h2>
+  <p class="hint">{{ estimate_note }}</p>
+  {% for row in rows %}
+  <article class="person">
+    <div>
+      <strong>{{ row.agent.display_name }}</strong>
+      <div class="hint">{{ row.month.tier_label }}</div>
+    </div>
+    <div>{{ row.month.ap_cents|money }} AP · bonus {{ row.month.bonus_cents|money }} · est. {{ row.month.total_cents|money }}</div>
+  </article>
+  {% endfor %}
+</section>
+<section class="card">
+  <h2>Agents</h2>
+  {% for row in rows %}
+  <article class="card" style="margin:0 0 10px">
+    <h3>{{ row.agent.display_name }}</h3>
+    <p class="ratios">
+      <span>{{ row.totals.dials }} dials</span>
+      <span>{{ row.totals.pickups }} pick ups</span>
+      <span>{{ row.totals.appointments }} appts</span>
+      <span>{{ row.totals.sits }} sits</span>
+      <span>{{ row.totals.closes }} closes</span>
+      <span>{{ row.totals.ap_cents|money }}</span>
+    </p>
+    <p class="ratios">
+      <span>Pick up {{ row.totals.ratios.pickup|pct }}</span>
+      <span>Appt {{ row.totals.ratios.appt|pct }}</span>
+      <span>Sit {{ row.totals.ratios.sit|pct }}</span>
+      <span>Close {{ row.totals.ratios.close|pct }}</span>
+    </p>
+    <p><a href="{{ url_for('main.activity', user_id=row.agent.id) }}">Log activity</a> · <a href="{{ url_for('sales.new_sale', user_id=row.agent.id) }}">Log sale</a></p>
+  </article>
+  {% endfor %}
+  <form class="stack" method="get" action="{{ url_for('admin.export_activity') }}">
+    <label>Export month
+      <select name="month">
+        <option value="">All months</option>
+        {% for month in months %}
+        <option value="{{ month.value }}" {% if month.value == selected_month %}selected{% endif %}>{{ month.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="btn btn-ghost" type="submit">Export activity CSV</button>
+    <button class="btn btn-ghost" type="submit" formaction="{{ url_for('admin.export_sales') }}">Export sales CSV</button>
+  </form>
+  <p><a href="{{ url_for('admin.agents') }}">Manage agents</a> · <a href="{{ url_for('main.monthly_history') }}">Monthly History</a></p>
+</section>
+{% endblock %}

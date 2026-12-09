@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}History · KPI TRACKER{% endblock %}
+{% block content %}
+<h1>History</h1>
+<p class="lead">{{ user.display_name }}</p>
+{% for row in rows %}
+<article class="card">
+  <h2><a href="{{ url_for('main.activity', date=row.entry.entry_date.isoformat(), user_id=user.id) }}">{{ row.entry.entry_date.isoformat() }}</a></h2>
+  <p class="ratios">
+    <span>{{ row.entry.dials }} dials</span>
+    <span>{{ row.entry.pickups }} pick ups</span>
+    <span>{{ row.entry.appointments }} appts</span>
+    <span>{{ row.entry.sits }} sits</span>
+    <span>{{ row.closes }} closes</span>
+    <span>{{ row.ap_cents|money }}</span>
+  </p>
+</article>
+{% else %}
+<p class="hint">No activity yet.</p>
+{% endfor %}
+{% endblock %}

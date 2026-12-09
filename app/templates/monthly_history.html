@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Monthly History · KPI TRACKER{% endblock %}
+{% block content %}
+<h1>Monthly History</h1>
+<p class="lead">Each month stays in full. Totals below are calculated from the original activity and sales. Nothing is rolled up or removed.</p>
+{% for block in blocks %}
+<section class="card">
+  <h2>{{ block.label }}{% if block.open %} · in progress{% endif %}</h2>
+  <p class="ratios">
+    <span>{{ block.team.dials }} dials</span>
+    <span>{{ block.team.pickups }} pick ups</span>
+    <span>{{ block.team.appointments }} appts</span>
+    <span>{{ block.team.sits }} sits</span>
+    <span>{{ block.team.closes }} closes</span>
+    <span>{{ block.team.ap_cents|money }} AP</span>
+  </p>
+  {% for row in block.agents %}
+  <article class="person" data-month="{{ block.value }}" data-user="{{ row.agent.username }}">
+    <div>
+      <strong>{{ row.agent.display_name }}</strong>
+      {% if not row.agent.is_active %}<span class="hint">Inactive</span>{% endif %}
+    </div>
+    <div class="hint">{{ row.totals.dials }} dials · {{ row.totals.closes }} closes · {{ row.totals.ap_cents|money }}</div>
+  </article>
+  {% else %}
+  <p class="hint">No agents for this month.</p>
+  {% endfor %}
+</section>
+{% else %}
+<p class="hint">No months yet.</p>
+{% endfor %}
+{% endblock %}

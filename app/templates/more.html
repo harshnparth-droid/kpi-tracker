@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}More · KPI TRACKER{% endblock %}
+{% block content %}
+<h1>More</h1>
+<section class="card stack">
+  <a href="{{ url_for('main.home') }}">My day</a>
+  <a href="{{ url_for('main.history') }}">Activity history</a>
+  <a href="{{ url_for('main.monthly_history') }}">Monthly History</a>
+  <a href="{{ url_for('sales.sale_list') }}">My sales</a>
+  <a href="{{ url_for('main.goals') }}">Goals</a>
+  <a href="{{ url_for('auth.password') }}">Change password</a>
+  <a href="{{ url_for('bonus.show') }}">Producer Bonus</a>
+</section>
+<section class="card">
+  <h2>New Agent Setup</h2>
+  <p><a href="{{ url_for('setup.index') }}">Overview</a></p>
+  {% for page in setup_pages %}
+  <p><a href="{{ url_for('setup.page', slug=page.slug) }}">{{ page.nav_label }}</a></p>
+  {% endfor %}
+</section>
+{% if current_user.role == 'admin' %}
+<section class="card stack">
+  <h2>Admin</h2>
+  <a href="{{ url_for('admin.dashboard') }}">Team dashboard</a>
+  <a href="{{ url_for('admin.agents') }}">Agents</a>
+  <a href="{{ url_for('admin.status') }}">Status</a>
+  <a href="{{ url_for('admin.pages') }}">Setup pages</a>
+  <a href="{{ url_for('admin.export_activity') }}">Export activity CSV</a>
+  <a href="{{ url_for('admin.export_sales') }}">Export sales CSV</a>
+</section>
+{% endif %}
+{% endblock %}

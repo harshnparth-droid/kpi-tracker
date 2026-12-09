@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Goals · KPI TRACKER{% endblock %}
+{% block content %}
+<h1>Goals</h1>
+<p class="lead">Optional. Leave a box blank to clear that goal. Progress uses your logged numbers. Closes and AP follow sales.</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for period in periods %}
+  <section class="card stack">
+    <h2>{{ period }}</h2>
+    {% for field in fields if field.period == period %}
+    <label>{{ field.label }}
+      <input name="{{ field.period }}_{{ field.key }}" value="{{ field.value }}" inputmode="decimal">
+    </label>
+    {% endfor %}
+  </section>
+  {% endfor %}
+  <button class="btn btn-primary full" type="submit">Save goals</button>
+</form>
+{% endblock %}

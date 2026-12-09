@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}My day · KPI TRACKER{% endblock %}
+{% block content %}
+<p class="section-kicker">{{ user.display_name }}</p>
+<h1>My day</h1>
+
+<section class="glance">
+  <article class="card">
+    <h2>Today</h2>
+    <div class="stats">
+      <div class="stat"><span class="stat-label">Dials</span><strong>{{ periods.today.dials }}</strong></div>
+      <div class="stat"><span class="stat-label">Pick ups</span><strong>{{ periods.today.pickups }}</strong></div>
+      <div class="stat"><span class="stat-label">Appts</span><strong>{{ periods.today.appointments }}</strong></div>
+      <div class="stat"><span class="stat-label">Sits</span><strong>{{ periods.today.sits }}</strong></div>
+      <div class="stat"><span class="stat-label">Closes</span><strong>{{ periods.today.closes }}</strong></div>
+      <div class="stat"><span class="stat-label">AP</span><strong>{{ periods.today.ap_cents|money }}</strong></div>
+    </div>
+    <p class="ratios">
+      <span>Pick up {{ periods.today.ratios.pickup|pct }}</span>
+      <span>Appt {{ periods.today.ratios.appt|pct }}</span>
+      <span>Sit {{ periods.today.ratios.sit|pct }}</span>
+      <span>Close {{ periods.today.ratios.close|pct }}</span>
+    </p>
+  </article>
+</section>
+
+<form method="post" action="{{ url_for('main.activity') }}" class="card stack log-card">
+  <h2>Log today</h2>
+  <p class="hint">{{ today.strftime('%A, %b') }} {{ today.day }}. One save updates this date. Closes and AP come from sales.</p>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="entry_date" value="{{ today.isoformat() }}">
+  <input type="hidden" name="return_to" value="home">
+  <label>Dials
+    <div class="stepper">
+      <button type="button" class="step" data-step="-1" aria-label="Decrease dials">−</button>
+      <input name="dials" inputmode="numeric" pattern="[0-9]*" min="0" value="{{ today_entry.dials if today_entry else 0 }}" aria-label="Dials">
+      <button type="button" class="step" data-step="1" aria-label="Increase dials">+</button>
+    </div>
+  </label>
+  <label>Pick ups
+    <div class="stepper">
+      <button type="button" class="step" data-step="-1" aria-label="Decrease pick ups">−</button>
+      <input name="pickups" inputmode="numeric" pattern="[0-9]*" min="0" value="{{ today_entry.pickups if today_entry else 0 }}" aria-label="Pick ups">
+      <button type="button" class="step" data-step="1" aria-label="Increase pick ups">+</button>
+    </div>
+  </label>
+  <label>Appointments set
+    <div class="stepper">
+      <button type="button" class="step" data-step="-1" aria-label="Decrease appointments">−</button>
+      <input name="appointments" inputmode="numeric" pattern="[0-9]*" min="0" value="{{ today_entry.appointments if today_entry else 0 }}" aria-label="Appointments set">
+      <button type="button" class="step" data-step="1" aria-label="Increase appointments">+</button>
+    </div>
+  </label>
+  <label>Sits
+    <div class="stepper">
+      <button type="button" class="step" data-step="-1" aria-label="Decrease sits">−</button>
+      <input name="sits" inputmode="numeric" pattern="[0-9]*" min="0" value="{{ today_entry.sits if today_entry else 0 }}" aria-label="Sits">
+      <button type="button" class="step" data-step="1" aria-label="Increase sits">+</button>
+    </div>
+  </label>
+  <div class="derived">
+    <div><span>Closes</span><strong>{{ today_closes }}</strong></div>
+    <div><span>AP</span><strong>{{ today_ap|money }}</strong></div>
+  </div>
+  <details {% if today_entry and today_entry.notes %}open{% endif %}>
+    <summary>Add a note</summary>
+    <label class="stack-top">Note
+      <textarea name="notes">{{ today_entry.notes if today_entry and today_entry.notes else '' }}</textarea>
+    </label>
+  </details>
+  <button class="btn btn-primary full" type="submit" data-loading="Saving…">Save activity</button>
+  <p class="actions">
+    <a class="btn btn-ghost" href="{{ url_for('sales.new_sale') }}">Log a sale</a>
+    <a class="btn btn-ghost" href="{{ url_for('main.activity') }}">Another date</a>
+  </p>
+</form>
+
+<section class="glance">
+  <article class="card">
+    <h2>This week</h2>
+    <p class="ratios week-line">
+      <span><strong>{{ periods.week.dials }}</strong> dials</span>
+      <span><strong>{{ periods.week.appointments }}</strong> appts</span>
+      <span><strong>{{ periods.week.sits }}</strong> sits</span>
+      <span><strong>{{ periods.week.closes }}</strong> closes</span>
+      <span><strong>{{ periods.week.ap_cents|money }}</strong> AP</span>
+    </p>
+    <p class="hint">Monday–Sunday, Eastern.</p>
+  </article>
+  <article class="card paycheck">
+    <p class="eyebrow">Estimated pay · {{ month_label }}</p>
+    <p class="big">{{ pay.total_cents|money }}</p>
+    <p class="ratios">
+      <span>Upfront {{ pay.upfront_cents|money }}</span>
+      <span>Bonus {{ pay.bonus_cents|money }}</span>
+    </p>
+    <p class="hint">{% if month_open %}Month to date.{% else %}Final for this month.{% endif %} Next paycheck {{ next_payday_label }} is {{ paycheck_upfront }} upfront. Cutoff {{ cutoff_label }} · <strong data-countdown data-deadline="{{ cutoff_iso }}">{{ countdown }}</strong></p>
+  </article>
+  <article class="card">
+    <h2>Upcoming paychecks</h2>
+    {% if upcoming %}
+    <ul class="board">
+      {% for row in upcoming %}
+      <li class="board-row">
+        <span class="who">{{ row.label }}</span>
+        <span class="hint">{{ row.count }} sale{{ '' if row.count == 1 else 's' }}</span>
+        <span class="val">{{ row.upfront }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">No paycheck yet. Log a sale and it will land on a Friday.</p>
+    {% endif %}
+    <p class="hint">{{ bonus_note }}</p>
+  </article>
+</section>
+
+<form class="month-form" method="get" action="{{ url_for('main.home') }}">
+  <label>Month
+    <select name="month" onchange="this.form.submit()">
+      {% for month in months %}
+      <option value="{{ month.value }}" {% if month.value == selected_month %}selected{% endif %}>{{ month.label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+</form>
+
+<section class="card">
+  <h2>{{ month_label }} pay estimate</h2>
+  <p class="hint">{% if month_open %}Month to date.{% else %}Final for this month.{% endif %} {{ estimate_note }}</p>
+  <div class="stats">
+    <div class="stat"><span class="stat-label">MTD AP</span><strong>{{ pay.ap_cents|money }}</strong></div>
+    <div class="stat"><span class="stat-label">Upfront advance</span><strong>{{ pay.upfront_cents|money }}</strong></div>
+    <div class="stat"><span class="stat-label">Producer bonus</span><strong>{{ pay.bonus_cents|money }}</strong></div>
+    <div class="stat"><span class="stat-label">Estimated pay</span><strong>{{ pay.total_cents|money }}</strong></div>
+  </div>
+  <p>Tier {{ pay.tier_label }}. {{ bonus_note }}</p>
+</section>
+
+<section class="card">
+  <h2>This week · {{ month_label }} · this year</h2>
+  {% for key, label in [('week', 'This week'), ('month', month_label), ('year', 'This year')] %}
+  <h3>{{ label }}{% if key == 'month' and not month_open %} final{% endif %}</h3>
+  <p class="ratios">
+    <span>{{ periods[key].dials }} dials</span>
+    <span>{{ periods[key].appointments }} appts</span>
+    <span>{{ periods[key].sits }} sits</span>
+    <span>{{ periods[key].closes }} closes</span>
+    <span>{{ periods[key].ap_cents|money }} AP</span>
+    <span>Close {{ periods[key].ratios.close|pct }}</span>
+  </p>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>Week goals</h2>
+  {% if week_goals %}
+    {% for goal in week_goals %}
+    <p>{{ goal.label }} · {{ goal.actual }} / {{ goal.target }}</p>
+    <div class="bar-track" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ goal.width }}" aria-label="{{ goal.label }}"><div class="bar-fill" style="width: {{ goal.width }}%"></div></div>
+    {% endfor %}
+  {% else %}
+    <p class="hint">No week goals yet. Add some when you want a target to chase.</p>
+  {% endif %}
+  <p><a href="{{ url_for('main.goals') }}">Edit goals</a></p>
+</section>
+{% endblock %}

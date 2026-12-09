@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · KPI TRACKER{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('setup.index') }}">New Agent Setup</a></p>
+<h1>{{ title }}</h1>
+<p class="note">{{ disclaimer }}</p>
+<label>Search
+  <input type="search" data-fee-search placeholder="State or note">
+</label>
+<p class="hint" data-fee-count>Showing {{ states|length }} of {{ states|length }}</p>
+<div class="table-wrap frame">
+  <table data-fees>
+    <thead>
+      <tr>
+        <th data-sort="state">State</th>
+        <th class="num" data-sort="fee">Fee</th>
+        <th data-sort="note">Note</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in states %}
+      <tr data-state="{{ row.state|lower }}" data-fee="{{ row.fee if row.fee is not none else '' }}" data-note="{{ row.note|lower }}" data-search="{{ row.search }}">
+        <td data-label="State">{{ row.state }}</td>
+        <td class="num" data-label="Fee">{{ row.fee_text }}</td>
+        <td data-label="Note">{{ row.note or "—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

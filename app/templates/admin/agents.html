@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Agents · KPI TRACKER{% endblock %}
+{% block content %}
+<h1>Agents</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" class="card stack">
+  <h2>Add agent</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>First name <input name="first_name" data-first required></label>
+  <label>Last name <input name="last_name"></label>
+  <label>Username <input name="username" data-username autocapitalize="none"></label>
+  <label>Password <input name="password" value="{{ team_password }}"></label>
+  <button class="btn btn-primary" type="submit">Add agent</button>
+</form>
+{% for person in people %}
+<article class="card stack">
+  <h2>{{ person.display_name }}</h2>
+  <p class="hint">{{ person.username }} · {{ 'Active' if person.is_active else 'Inactive' }}</p>
+  <form method="post" action="{{ url_for('admin.update_agent', user_id=person.id) }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Display name <input name="display_name" value="{{ person.display_name }}"></label>
+    <label>Username <input name="username" value="{{ person.username }}" autocapitalize="none"></label>
+    <button class="btn btn-ghost" type="submit">Save name</button>
+  </form>
+  <form method="post" action="{{ url_for('admin.set_active', user_id=person.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="active" value="{{ '0' if person.is_active else '1' }}">
+    <button class="btn btn-ghost" type="submit">{{ 'Deactivate' if person.is_active else 'Activate' }}</button>
+  </form>
+  <form method="post" action="{{ url_for('admin.reset_password', user_id=person.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-ghost" type="submit">Reset password to team password</button>
+  </form>
+  <form method="post" action="{{ url_for('admin.delete_agent', user_id=person.id) }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="check"><input type="checkbox" name="confirm" value="yes"> Remove agent and their activity and sales</label>
+    <button class="btn btn-danger" type="submit">Remove</button>
+  </form>
+</article>
+{% else %}
+<p class="hint">No agents yet.</p>
+{% endfor %}
+{% endblock %}

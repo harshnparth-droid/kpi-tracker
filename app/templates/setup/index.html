@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}New Agent Setup · KPI TRACKER{% endblock %}
+{% block content %}
+<h1>New Agent Setup</h1>
+<p class="lead">Coming soon.</p>
+{% if pages %}
+<ul>
+  {% for page in pages %}
+  <li><a href="{{ url_for('setup.page', slug=page.slug) }}">{{ page.title }}</a></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

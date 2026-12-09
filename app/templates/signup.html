@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Create login · KPI TRACKER{% endblock %}
+{% block content %}
+<section class="card auth-card frame">
+  <h1>Create login</h1>
+  <p class="lead">Use your first name and the team password. New logins are active agents.</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>First name
+      <input name="first_name" value="{{ form.first_name }}" autocomplete="given-name" required>
+    </label>
+    <label>Last name <span class="hint">(optional, for your display name)</span>
+      <input name="last_name" value="{{ form.last_name }}" autocomplete="family-name">
+    </label>
+    <label>Team password
+      <input name="team_password" type="password" autocomplete="new-password" required>
+    </label>
+    <button class="btn btn-primary full" type="submit">Create login</button>
+  </form>
+  <p><a href="{{ url_for('auth.login') }}">Back to sign in</a></p>
+</section>
+{% endblock %}

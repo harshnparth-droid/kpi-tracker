@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Producer Bonus · KPI TRACKER{% endblock %}
+{% block body_class %}page-bonus{% endblock %}
+{% block content %}
+<p class="section-kicker">Separate from the Friday paycheck</p>
+<h1>Producer Bonus</h1>
+<form class="month-form" method="get" action="{{ url_for('bonus.show') }}">
+  <label>Month
+    <select name="month" onchange="this.form.submit()">
+      {% for month in months %}
+      <option value="{{ month.value }}" {% if month.value == selected_month %}selected{% endif %}>{{ month.label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+</form>
+<section class="alp-chart">
+  <div class="alp-bars">
+    {% for tier in tiers %}
+    <div class="alp-col {% if tier.current %}is-current{% endif %}">
+      <div class="alp-pct">{{ tier.pct }}</div>
+      <div class="alp-bar" style="height: {{ tier.height }}%"></div>
+      <div class="alp-range">{{ tier.label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  <h2 class="alp-title">MTD NET ALP</h2>
+</section>
+<section class="card">
+  <h2>{{ month_label }}</h2>
+  <p>{% if month_open %}Logged MTD AP{% else %}Final AP{% endif %} <strong>{{ pay.ap_cents|money }}</strong> · tier <strong>{{ pay.tier_label }}</strong> ({{ (pay.tier_rate * 100)|round|int }}%).</p>
+  {% if pay.gap_cents is not none %}
+  <p>{{ pay.gap_cents|money }} more AP to reach {{ pay.next_label }}.</p>
+  {% else %}
+  <p>Top tier.</p>
+  {% endif %}
+  <p class="hint">Estimate based on AP logged here, not official Net ALP.</p>
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Upfront advance</span><strong>{{ pay.upfront_cents|money }}</strong></div>
+    <div class="stat"><span class="stat-label">Producer bonus</span><strong>{{ pay.bonus_cents|money }}</strong></div>
+    <div class="stat"><span class="stat-label">Estimated pay</span><strong>{{ pay.total_cents|money }}</strong></div>
+  </div>
+  <p class="hint">Upfront is ALP × 60% × 65%. Bonus is MTD ALP × the tier percent. Estimated pay is upfront + bonus. {{ bonus_note }}</p>
+  <p class="hint">{{ estimate_note }}</p>
+</section>
+{% if current_user.role == 'admin' %}
+<section class="card">
+  <h2>Every agent</h2>
+  {% for row in team %}
+  <article class="person">
+    <div>
+      <strong>{{ row.agent.display_name }}</strong>
+      <div class="hint">{{ row.pay.tier_label }}</div>
+    </div>
+    <div>
+      <div>{{ row.pay.ap_cents|money }} AP</div>
+      <div class="hint">Bonus {{ row.pay.bonus_cents|money }} · Est. {{ row.pay.total_cents|money }}</div>
+    </div>
+  </article>
+  {% else %}
+  <p class="hint">No active agents.</p>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

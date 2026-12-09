@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard · KPI TRACKER{% endblock %}
+{% block content %}
+<h1>Leaderboard</h1>
+<p class="lead">Active agents. Closes and AP come from logged sales. Times are Eastern. This week is Monday–Sunday.</p>
+<div class="tabs" role="tablist">
+  {% for key, label, primary in periods if primary %}
+  <a class="tab {% if tab_period == key %}on{% endif %}" href="{{ url_for('main.leaderboard', period=key, metric=metric) }}">{{ label }}</a>
+  {% endfor %}
+</div>
+<div class="tabs tabs-secondary" role="tablist">
+  {% for key, label, primary in periods if not primary %}
+  <a class="tab secondary {% if tab_period == key %}on{% endif %}" href="{{ url_for('main.leaderboard', period=key, metric=metric) }}">{{ label }}</a>
+  {% endfor %}
+</div>
+<form class="month-form" method="get" action="{{ url_for('main.leaderboard') }}">
+  <input type="hidden" name="period" value="month">
+  <input type="hidden" name="metric" value="{{ metric }}">
+  <label>Month
+    <select name="month" onchange="this.form.submit()">
+      <option value="">Choose a month</option>
+      {% for month in months %}
+      <option value="{{ month.value }}" {% if month.value == selected_month %}selected{% endif %}>{{ month.label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+</form>
+<div class="chips">
+  {% for key, label in metrics %}
+  <a class="chip {% if metric == key %}on{% endif %}" href="{{ url_for('main.leaderboard', period='month' if selected_month else period, metric=key, month=selected_month or None) }}">{{ label }}</a>
+  {% endfor %}
+</div>
+{% if bounds %}<p class="hint">{{ bounds }} · ET</p>{% else %}<p class="hint">All time</p>{% endif %}
+{% if rows %}
+<ol class="board">
+  {% for row in rows %}
+  <li class="board-row {% if row.highlight %}place-{{ row.place }}{% endif %}" data-rank="{{ row.place }}" data-user="{{ row.username }}" data-value="{{ row.value }}">
+    <span class="rank">{{ row.place }}</span>
+    <span class="who">{{ row.name }}</span>
+    <span class="val">{{ row.label }}</span>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<p class="empty">No agents on the board yet. A new login shows up here right away.</p>
+{% endif %}
+<p><a href="{{ url_for('main.monthly_history') }}">Monthly History</a></p>
+{% endblock %}

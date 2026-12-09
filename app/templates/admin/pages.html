@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Setup pages · KPI TRACKER{% endblock %}
+{% block content %}
+<h1>Setup pages</h1>
+<p class="lead">Plain text pages show up under New Agent Setup. The license fee sheet is stored in a data file.</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" class="card stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Title <input name="title" required></label>
+  <label>Text <textarea name="body" required></textarea></label>
+  <button class="btn btn-primary" type="submit">Add page</button>
+</form>
+{% for row in rows %}
+<article class="person">
+  <div>
+    <strong>{{ row.title }}</strong>
+    <div class="hint">/setup/{{ row.slug }}</div>
+  </div>
+  <form method="post" action="{{ url_for('admin.delete_page', page_id=row.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-ghost" type="submit">Remove</button>
+  </form>
+</article>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Sales · KPI TRACKER{% endblock %}
+{% block content %}
+<h1>Sales</h1>
+<p class="lead">{{ user.display_name }}</p>
+<p><a class="btn btn-primary" href="{{ url_for('sales.new_sale', user_id=user.id) }}">Log a sale</a></p>
+{% if rows %}
+<ul class="board">
+  {% for row in rows %}
+  <li class="board-row">
+    <div>
+      <strong>{{ row.sale.carrier }}</strong> · {{ row.sale.product }}
+      {% if row.sale.client_name %}<span class="hint"> · {{ row.sale.client_name }}</span>{% endif %}
+      <div class="hint">{{ row.when }}</div>
+      <div>Payday {{ row.payday }}</div>
+      <div class="hint">Upfront {{ row.upfront }}</div>
+    </div>
+    <span class="val">{{ row.ap }}</span>
+    <a href="{{ url_for('sales.edit_sale', sale_id=row.sale.id) }}">Edit</a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="hint">No sales yet.</p>
+{% endif %}
+{% endblock %}

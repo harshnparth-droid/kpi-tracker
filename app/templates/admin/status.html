@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Status · KPI TRACKER{% endblock %}
+{% block content %}
+<h1>Status</h1>
+<div class="stats">
+  <div class="stat"><span class="stat-label">Signups today</span><strong>{{ signups }}</strong></div>
+  <div class="stat"><span class="stat-label">Activity entries today</span><strong>{{ activity_count }}</strong></div>
+  <div class="stat"><span class="stat-label">Sales today</span><strong>{{ sales_count }}</strong></div>
+</div>
+<section class="card">
+  <h2>Recent server errors</h2>
+  {% if errors %}
+  <ul>
+    {% for error in errors %}
+    <li>
+      <strong>{{ format_et(from_naive_utc(error.created_at)) }}</strong>
+      {{ error.method }} {{ error.path }}
+      <div class="hint">{{ error.message }}</div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">No server errors recorded.</p>
+  {% endif %}
+</section>
+{% endblock %}

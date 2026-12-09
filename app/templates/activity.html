@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Activity · KPI TRACKER{% endblock %}
+{% block content %}
+<h1>Log activity</h1>
+<p class="lead">{{ user.display_name }}. One entry per date. Closes and AP come from logged sales.</p>
+<form method="get" class="card stack">
+  {% if agents %}
+  <label>Agent
+    <select name="user_id" aria-label="Agent" onchange="this.form.submit()">
+      <option value="{{ current_user.id }}" {% if user.id == current_user.id %}selected{% endif %}>Me</option>
+      {% for agent in agents %}
+      <option value="{{ agent.id }}" {% if agent.id == user.id %}selected{% endif %}>{{ agent.display_name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <label>Date
+    <input type="date" name="date" value="{{ entry_date.isoformat() }}" onchange="this.form.submit()">
+  </label>
+</form>
+<form method="post" class="card stack log-card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="entry_date" value="{{ entry_date.isoformat() }}">
+  {% if user.id != current_user.id %}<input type="hidden" name="user_id" value="{{ user.id }}">{% endif %}
+  <label>Dials
+    <div class="stepper">
+      <button type="button" class="step" data-step="-1" aria-label="Decrease dials">−</button>
+      <input name="dials" inputmode="numeric" pattern="[0-9]*" min="0" value="{{ entry.dials if entry else 0 }}" aria-label="Dials">
+      <button type="button" class="step" data-step="1" aria-label="Increase dials">+</button>
+    </div>
+  </label>
+  <label>Pick ups
+    <div class="stepper">
+      <button type="button" class="step" data-step="-1" aria-label="Decrease pick ups">−</button>
+      <input name="pickups" inputmode="numeric" pattern="[0-9]*" min="0" value="{{ entry.pickups if entry else 0 }}" aria-label="Pick ups">
+      <button type="button" class="step" data-step="1" aria-label="Increase pick ups">+</button>
+    </div>
+  </label>
+  <label>Appointments set
+    <div class="stepper">
+      <button type="button" class="step" data-step="-1" aria-label="Decrease appointments">−</button>
+      <input name="appointments" inputmode="numeric" pattern="[0-9]*" min="0" value="{{ entry.appointments if entry else 0 }}" aria-label="Appointments set">
+      <button type="button" class="step" data-step="1" aria-label="Increase appointments">+</button>
+    </div>
+  </label>
+  <label>Sits
+    <div class="stepper">
+      <button type="button" class="step" data-step="-1" aria-label="Decrease sits">−</button>
+      <input name="sits" inputmode="numeric" pattern="[0-9]*" min="0" value="{{ entry.sits if entry else 0 }}" aria-label="Sits">
+      <button type="button" class="step" data-step="1" aria-label="Increase sits">+</button>
+    </div>
+  </label>
+  <div class="derived">
+    <div><span>Closes</span><strong>{{ closes }}</strong></div>
+    <div><span>AP</span><strong>{{ ap_cents|money }}</strong></div>
+  </div>
+  <p class="hint">Read only. Log a sale submitted on this date to change closes and AP.</p>
+  <details {% if entry and entry.notes %}open{% endif %}>
+    <summary>Add a note</summary>
+    <label class="stack-top">Note
+      <textarea name="notes">{{ entry.notes if entry and entry.notes else '' }}</textarea>
+    </label>
+  </details>
+  <button class="btn btn-primary full" type="submit" data-loading="Saving…">Save activity</button>
+</form>
+<p><a href="{{ url_for('main.history', user_id=user.id) }}">History</a> · <a href="{{ url_for('sales.new_sale', user_id=user.id) }}">Log a sale</a></p>
+{% endblock %}

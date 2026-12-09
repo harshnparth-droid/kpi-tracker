@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000000">
+  <title>{% block title %}KPI TRACKER{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="{% if current_user %}page-app{% else %}page-auth{% endif %} {% block body_class %}{% endblock %}">
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="{{ url_for('main.home') if current_user else url_for('auth.login') }}">
+        <span class="brand-title">KPI Tracker</span>
+      </a>
+      {% if current_user %}
+      <nav class="desktop-nav" aria-label="Primary">
+        <a class="{% if request.endpoint in ['main.home', 'main.activity'] %}is-active{% endif %}" href="{{ url_for('main.home') }}">Home</a>
+        <a class="{% if request.endpoint == 'main.leaderboard' %}is-active{% endif %}" href="{{ url_for('main.leaderboard') }}">Leaderboard</a>
+        <a class="{% if request.endpoint == 'bonus.show' %}is-active{% endif %}" href="{{ url_for('bonus.show') }}">Bonus &amp; Pay</a>
+        <a class="{% if request.endpoint and request.endpoint.startswith('setup.') %}is-active{% endif %}" href="{{ url_for('setup.index') }}">Setup</a>
+        {% if current_user.role == 'admin' %}
+        <a class="{% if request.endpoint and request.endpoint.startswith('admin.') %}is-active{% endif %}" href="{{ url_for('admin.dashboard') }}">Admin</a>
+        {% endif %}
+        <a href="{{ url_for('main.more') }}">More</a>
+      </nav>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="linkish" type="submit">Log out</button>
+      </form>
+      {% endif %}
+    </header>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="toasts" role="status" aria-live="polite">
+        {% for category, message in messages %}
+        <p class="flash flash-{{ category }}">{{ message }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+  {% if current_user %}
+  <nav class="tabbar {% if current_user.role == 'admin' %}tabbar-5{% endif %}" aria-label="Primary">
+    <a class="{% if request.endpoint in ['main.home', 'main.activity'] %}is-active{% endif %}" href="{{ url_for('main.home') }}"><span>Home</span></a>
+    <a class="{% if request.endpoint == 'main.leaderboard' %}is-active{% endif %}" href="{{ url_for('main.leaderboard') }}"><span>Board</span></a>
+    <a class="{% if request.endpoint == 'bonus.show' %}is-active{% endif %}" href="{{ url_for('bonus.show') }}" aria-label="Bonus and pay"><span>Bonus</span></a>
+    <a class="{% if request.endpoint and request.endpoint.startswith('setup.') %}is-active{% endif %}" href="{{ url_for('setup.index') }}"><span>Setup</span></a>
+    {% if current_user.role == 'admin' %}
+    <a class="{% if request.endpoint and request.endpoint.startswith('admin.') %}is-active{% endif %}" href="{{ url_for('admin.dashboard') }}"><span>Admin</span></a>
+    {% endif %}
+  </nav>
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

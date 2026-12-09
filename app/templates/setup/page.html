@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ page.title }} · KPI TRACKER{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('setup.index') }}">New Agent Setup</a></p>
+<h1>{{ page.title }}</h1>
+<div class="card prose">{{ page.body }}</div>
+{% endblock %}

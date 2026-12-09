@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Log a sale · KPI TRACKER{% endblock %}
+{% block content %}
+<h1>{% if editing %}Edit sale{% else %}Log a sale{% endif %}</h1>
+<p class="lead">{{ user.display_name }}. Payday uses the submission time, Eastern.</p>
+{% for error in errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+<form method="post" class="card stack log-card" data-sale-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if user.id != current_user.id %}<input type="hidden" name="user_id" value="{{ user.id }}">{% endif %}
+  {% if agents and not editing %}
+  <label>Agent
+    <select aria-label="Agent" onchange="window.location='{{ url_for('sales.new_sale') }}?user_id=' + this.value">
+      <option value="{{ current_user.id }}" {% if user.id == current_user.id %}selected{% endif %}>Me</option>
+      {% for agent in agents %}
+      <option value="{{ agent.id }}" {% if agent.id == user.id %}selected{% endif %}>{{ agent.display_name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <label>Annual premium
+    <span class="money-field">
+      <span aria-hidden="true">$</span>
+      <input class="money-input" name="ap" inputmode="decimal" value="{{ form.ap }}" required aria-label="Annual premium in dollars" placeholder="0">
+    </span>
+  </label>
+  <label>Carrier
+    <input name="carrier" value="{{ form.carrier }}" required maxlength="80" autocomplete="organization">
+  </label>
+  <label>Product
+    <input name="product" value="{{ form.product }}" required maxlength="80">
+  </label>
+  <label>Submitted at
+    <input type="datetime-local" name="submitted_at" value="{{ form.submitted_at }}" required>
+  </label>
+  <p class="hint" data-sale-preview>{% if editing %}Expected payday {{ payday }}{% else %}Payday updates from the submission time.{% endif %}</p>
+  <details {% if form.client_name or form.notes %}open{% endif %}>
+    <summary>Client or notes, if you want them</summary>
+    <label class="stack-top">Client first name or initials
+      <input name="client_name" value="{{ form.client_name }}" maxlength="80">
+    </label>
+    <label class="stack-top">Notes
+      <textarea name="notes">{{ form.notes }}</textarea>
+    </label>
+  </details>
+  <button class="btn btn-primary full" type="submit" data-loading="Saving…">{% if editing %}Save sale{% else %}Log sale{% endif %}</button>
+</form>
+{% if editing %}
+<form method="post" action="{{ url_for('sales.delete_sale', sale_id=sale.id) }}" class="card stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="check"><input type="checkbox" name="confirm" value="yes"> Delete this sale</label>
+  <button class="btn btn-danger" type="submit" data-loading="Deleting…">Delete sale</button>
+</form>
+{% endif %}
+<p><a href="{{ url_for('sales.sale_list', user_id=user.id) }}">All sales</a></p>
+{% endblock %}
