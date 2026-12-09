@@ -99,6 +99,8 @@ def day_sales(user_id: int, day) -> tuple[int, int]:
 def metric_value(totals: Totals, metric: str) -> int:
     if metric == "dials":
         return totals.dials
+    if metric == "pickups":
+        return totals.pickups
     if metric == "appointments":
         return totals.appointments
     if metric == "sits":

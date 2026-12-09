@@ -2,7 +2,7 @@
 {% block title %}Leaderboard · KPI TRACKER{% endblock %}
 {% block content %}
 <h1>Leaderboard</h1>
-<p class="lead">Active agents. Closes and AP come from logged sales. Times are Eastern. This week is Monday–Sunday.</p>
+<p class="lead">All stats for active agents, including zeros. Closes and AP come from logged sales. Tap a column to sort. Times are Eastern. This week is Monday–Sunday.</p>
 <div class="tabs" role="tablist">
   {% for key, label, primary in periods if primary %}
   <a class="tab {% if tab_period == key %}on{% endif %}" href="{{ url_for('main.leaderboard', period=key, metric=metric) }}">{{ label }}</a>
@@ -30,17 +30,45 @@
   <a class="chip {% if metric == key %}on{% endif %}" href="{{ url_for('main.leaderboard', period='month' if selected_month else period, metric=key, month=selected_month or None) }}">{{ label }}</a>
   {% endfor %}
 </div>
-{% if bounds %}<p class="hint">{{ bounds }} · ET</p>{% else %}<p class="hint">All time</p>{% endif %}
+{% if bounds %}<p class="hint">{{ bounds }} · ET · All stats · sorted by {{ metric_label }}</p>{% else %}<p class="hint">All time · All stats · sorted by {{ metric_label }}</p>{% endif %}
 {% if rows %}
-<ol class="board">
-  {% for row in rows %}
-  <li class="board-row {% if row.highlight %}place-{{ row.place }}{% endif %}" data-rank="{{ row.place }}" data-user="{{ row.username }}" data-value="{{ row.value }}">
-    <span class="rank">{{ row.place }}</span>
-    <span class="who">{{ row.name }}</span>
-    <span class="val">{{ row.label }}</span>
-  </li>
-  {% endfor %}
-</ol>
+<p class="hint board-scroll-hint">Swipe sideways for every stat. The agent name stays put.</p>
+<div class="board-scroll">
+  <table class="board-table">
+    <caption class="visually-hidden">All stats</caption>
+    <thead>
+      <tr>
+        <th class="rank-col" scope="col">Rank</th>
+        <th class="agent-col" scope="col">Agent</th>
+        {% for key, label in metrics %}
+        <th class="num {% if metric == key %}is-sorted{% endif %}" scope="col" {% if metric == key %}aria-sort="descending"{% endif %}>
+          <a href="{{ url_for('main.leaderboard', period='month' if selected_month else period, metric=key, month=selected_month or None) }}">{{ label }}{% if metric == key %} <span aria-hidden="true">↓</span>{% endif %}</a>
+        </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr class="{% if row.highlight %}place-{{ row.place }}{% endif %}" data-rank="{{ row.place }}" data-user="{{ row.username }}" data-value="{{ row.value }}">
+        <td class="rank">{{ row.place }}</td>
+        <td class="agent">{{ row.name }}</td>
+        {% for key, label in metrics %}
+        <td class="num {% if metric == key %}is-sorted{% endif %}" data-stat="{{ key }}">{{ row.cells[key] }}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="team-total" data-team-total="1">
+        <td class="rank"></td>
+        <td class="agent">Team Total</td>
+        {% for key, label in metrics %}
+        <td class="num" data-stat="{{ key }}">{{ team_cells[key] }}</td>
+        {% endfor %}
+      </tr>
+    </tfoot>
+  </table>
+</div>
 {% else %}
 <p class="empty">No agents on the board yet. A new login shows up here right away.</p>
 {% endif %}

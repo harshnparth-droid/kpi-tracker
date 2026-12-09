@@ -52,7 +52,7 @@ The home page shows the next paycheck, a countdown to the next Wednesday 4:00 PM
 
 ## Leaderboard
 
-Today, This Week (Monday–Sunday), and This Month are the main tabs. This Year and All Time are secondary. A month picker opens any month from the first stored entry through the current month. Rank active agents by dials, appointments, sits, closes, or AP. The first three places are highlighted.
+The default view is an **All stats** table: one row per active agent, including zeros, with Rank, Agent, Dials, Pick Ups, Appts, Sits, Closes, and AP. A Team Total row is at the bottom. Column headers sort that column descending through `?metric=`, and the same metric links still work. The default sort is AP, then closes, then dials. The first three places use gold, silver, and bronze. Today, This Week (Monday–Sunday), and This Month are the main tabs. This Year and All Time are secondary. A month picker opens any month from the first stored entry through the current month, and that month uses the same table.
 
 **Monthly History** lists each of those months with team totals and every agent's numbers for that month. Activity and sales rows stay in the database. CSV export accepts `?month=YYYY-MM` and otherwise includes every month.
 

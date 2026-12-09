@@ -33,11 +33,19 @@ BOARD_PERIODS = (
 )
 BOARD_METRICS = (
     ("dials", "Dials"),
-    ("appointments", "Appointments"),
+    ("pickups", "Pick Ups"),
+    ("appointments", "Appts"),
     ("sits", "Sits"),
     ("closes", "Closes"),
     ("ap", "AP"),
 )
+
+
+def _stat_label(totals, key: str) -> str:
+    value = metric_value(totals, key)
+    if key == "ap":
+        return format_money(value)
+    return f"{value:,}"
 
 
 def _goal_actual(totals, key: str) -> int:
@@ -278,11 +286,11 @@ def more():
 @login_required
 def leaderboard():
     period = request.args.get("period", "today")
-    metric = request.args.get("metric", "closes")
+    metric = request.args.get("metric", "ap")
     if period not in {item[0] for item in BOARD_PERIODS}:
         period = "today"
     if metric not in {item[0] for item in BOARD_METRICS}:
-        metric = "closes"
+        metric = "ap"
     today = today_et()
     explicit_month = (request.args.get("month") or "").strip()
     selected_month = ""
@@ -302,30 +310,40 @@ def leaderboard():
         .all()
     )
     totals = totals_map([agent.id for agent in agents], start, end)
+    ranked = sorted(
+        agents,
+        key=lambda agent: (
+            -metric_value(totals[agent.id], metric),
+            -totals[agent.id].closes,
+            -totals[agent.id].dials,
+            agent.display_name.lower(),
+        ),
+    )
     rows = []
-    for agent in agents:
-        value = metric_value(totals[agent.id], metric)
-        label = format_money(value) if metric == "ap" else f"{value:,}"
+    for index, agent in enumerate(ranked):
+        agent_totals = totals[agent.id]
         rows.append(
             {
                 "username": agent.username,
                 "name": agent.display_name,
-                "value": value,
-                "label": label,
+                "value": metric_value(agent_totals, metric),
+                "cells": {key: _stat_label(agent_totals, key) for key, _label in BOARD_METRICS},
+                "place": index + 1,
+                "highlight": index < 3,
             }
         )
-    rows.sort(key=lambda row: (-row["value"], row["name"].lower()))
-    for index, row in enumerate(rows):
-        row["place"] = index + 1
-        row["highlight"] = index < 3
+    team = sum_totals(totals)
+    team_cells = {key: _stat_label(team, key) for key, _label in BOARD_METRICS}
     bounds = None
     if start is not None:
         bounds = f"{start.strftime('%b')} {start.day} – {end.strftime('%b')} {end.day}"
     return render_template(
         "leaderboard.html",
         rows=rows,
+        team_cells=team_cells,
         period=period,
         metric=metric,
+        metric_label=dict(BOARD_METRICS)[metric],
         periods=BOARD_PERIODS,
         metrics=BOARD_METRICS,
         bounds=bounds,

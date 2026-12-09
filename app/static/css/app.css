@@ -190,6 +190,90 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--cyan); bord
   background: #0c1016;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.board-scroll-hint { display: none; margin-top: 0; }
+.board-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  border: 1px solid rgba(30, 144, 255, 0.22);
+  border-radius: 16px;
+  background: #090c11;
+  margin: 0 0 14px;
+}
+.board-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto;
+}
+.board-table th,
+.board-table td {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  background: #10141b;
+  vertical-align: middle;
+}
+.board-table th:last-child,
+.board-table td:last-child { padding-right: 36px; }
+.board-table th { background: #0c1016; }
+.board-table th a {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.board-table th.is-sorted { color: var(--cyan); box-shadow: inset 0 -2px 0 var(--blue); }
+.board-table td.is-sorted { color: var(--cyan); }
+.board-table .rank-col,
+.board-table td.rank {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  width: 4.5rem;
+  min-width: 4.5rem;
+  text-align: center;
+}
+.board-table .agent-col,
+.board-table td.agent {
+  position: sticky;
+  left: 4.5rem;
+  z-index: 2;
+  min-width: 8.5rem;
+  text-align: left;
+  box-shadow: 8px 0 10px -10px rgba(0, 0, 0, 0.95);
+}
+.board-table thead .rank-col,
+.board-table thead .agent-col { z-index: 3; background: #0c1016; }
+.board-table tr.place-1 td { background: #1a160e; }
+.board-table tr.place-2 td { background: #15181d; }
+.board-table tr.place-3 td { background: #1a140f; }
+.board-table tr.place-1 td.rank { color: var(--gold); box-shadow: inset 3px 0 0 #d7c48a; }
+.board-table tr.place-2 td.rank { color: #e8eef5; box-shadow: inset 3px 0 0 #d6dce4; }
+.board-table tr.place-3 td.rank { color: #e7b48a; box-shadow: inset 3px 0 0 #c4844a; }
+.board-table tr.team-total td {
+  background: #070b12;
+  color: var(--cyan);
+  font-weight: 700;
+}
+.board-table tr.team-total td.rank,
+.board-table tr.team-total td.agent { background: #070b12; }
+@media (max-width: 759px) {
+  .board-scroll-hint { display: block; }
+}
 .board { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .board-row {
   display: grid;
