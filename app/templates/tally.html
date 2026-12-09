@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Daily Tracker · KPI TRACKER{% endblock %}
+{% block content %}
+<h1>Daily Tracker</h1>
+<form class="date-form" method="get" action="{{ url_for('main.home') }}">
+  <label>Date
+    <input type="date" name="date" value="{{ day.isoformat() }}" max="{{ today.isoformat() }}" onchange="this.form.submit()">
+  </label>
+</form>
+
+<form class="tally-form" method="post" action="{{ url_for('main.tally') }}" data-tally>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="entry_date" value="{{ day.isoformat() }}">
+  <section class="tally-hero card">
+    <p class="stat-label">Dials</p>
+    <div class="tally-controls">
+      <button class="tally-btn" type="submit" name="action" value="dials:dec" aria-label="Decrease dials" data-dec="dials" {% if values.dials == 0 %}disabled{% endif %}>−</button>
+      <strong class="tally-count" data-count="dials">{{ values.dials }}</strong>
+      <button class="tally-btn tally-btn-plus" type="submit" name="action" value="dials:inc" aria-label="Increase dials">+</button>
+    </div>
+    <div class="tally-pills">
+      {% for step in (3, 5, 10, 25) %}
+      <button class="tally-pill" type="submit" name="action" value="dials:add:{{ step }}" aria-label="Add {{ step }} dials">+{{ step }}</button>
+      {% endfor %}
+    </div>
+    {% if values.bars.dials is not none %}
+    <div class="tally-bar" aria-hidden="true"><span data-bar="dials" style="width: {{ values.bars.dials }}%"></span></div>
+    {% endif %}
+  </section>
+</form>
+
+<form class="tally-grid" method="post" action="{{ url_for('main.tally') }}" data-tally>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="entry_date" value="{{ day.isoformat() }}">
+  {% for key, label in cards %}
+  <section class="tally-card card">
+    <p class="stat-label">{{ label }}</p>
+    <div class="tally-controls">
+      <button class="tally-btn" type="submit" name="action" value="{{ key }}:dec" aria-label="Decrease {{ label|lower }}" data-dec="{{ key }}" {% if values[key] == 0 %}disabled{% endif %}>−</button>
+      <strong class="tally-count" data-count="{{ key }}">{{ values[key] }}</strong>
+      <button class="tally-btn tally-btn-plus" type="submit" name="action" value="{{ key }}:inc" aria-label="Increase {{ label|lower }}">+</button>
+    </div>
+    {% if values.bars[key] is not none %}
+    <div class="tally-bar" aria-hidden="true"><span data-bar="{{ key }}" style="width: {{ values.bars[key] }}%"></span></div>
+    {% endif %}
+  </section>
+  {% endfor %}
+</form>
+
+<form class="card tally-ap" method="post" action="{{ url_for('main.tally') }}" data-tally>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="entry_date" value="{{ day.isoformat() }}">
+  <input type="hidden" name="action" value="ap:set">
+  <label>AP ($)
+    <input name="ap" inputmode="decimal" autocomplete="off" aria-label="Annual premium" data-ap value="{{ values.ap_input }}" onchange="this.form.requestSubmit()">
+  </label>
+  <button class="tally-pill" type="submit">Save</button>
+  {% if values.bars.ap is not none %}
+  <div class="tally-bar" aria-hidden="true"><span data-bar="ap" style="width: {{ values.bars.ap }}%"></span></div>
+  {% endif %}
+</form>
+{% endblock %}

@@ -112,7 +112,7 @@ def test_admin_reset_uses_team_password(app, client):
     client.post(f"/admin/agents/{omar_id}/reset-password", data={"csrf_token": token}, follow_redirects=True)
     client.post("/logout", data={"csrf_token": _token(client, "/admin")}, follow_redirects=True)
     response = login(client, "omar", "team-test-password")
-    assert "My day" in response.get_data(as_text=True)
+    assert "Daily Tracker" in response.get_data(as_text=True)
 
 
 def _token(client, path):

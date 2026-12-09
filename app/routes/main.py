@@ -1,26 +1,17 @@
 from __future__ import annotations
 
-from flask import Blueprint, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, flash, g, jsonify, redirect, render_template, request, url_for
 
 from app.db import Session
 from app.forms import GOAL_METRICS, GOAL_PERIODS, parse_activity
 from app.http import login_required, target_user
-from app.models import ActivityEntry, Goal, Sale, User
-from app.months import month_choices, month_is_open, resolve_month
-from app.pay import (
-    BONUS_NOTE,
-    ESTIMATE_NOTE,
-    chart_tiers,
-    cycle_totals,
-    format_money,
-    load_comp,
-    month_pay,
-    upcoming_paychecks,
-)
-from app.payday import next_cutoff, next_payday
+from app.models import ActivityEntry, Goal, User
+from app.months import month_choices, resolve_month
+from app.pay import format_money
 from app.periods import format_month, month_bounds, month_key, period_bounds
-from app.stats import day_sales, metric_value, sales_lookup, sum_totals, totals_map
-from app.timeutil import as_et, format_countdown, format_et, format_payday, from_naive_utc, now, today_et, to_naive_utc
+from app.stats import metric_value, sales_lookup, sum_totals, totals_map
+from app.tally import apply_action, parse_day, snapshot
+from app.timeutil import now, today_et, to_naive_utc
 
 bp = Blueprint("main", __name__)
 
@@ -48,14 +39,6 @@ def _stat_label(totals, key: str) -> str:
     return f"{value:,}"
 
 
-def _goal_actual(totals, key: str) -> int:
-    if key == "pickups":
-        return totals.pickups
-    if key == "ap":
-        return totals.ap_cents
-    return metric_value(totals, key)
-
-
 def _stamp():
     return to_naive_utc(now())
 
@@ -65,86 +48,56 @@ def _goals_for(user_id: int) -> dict[tuple[str, str], Goal]:
     return {(row.period, row.metric): row for row in rows}
 
 
-def _pay_context(user, comp, moment):
-    sales = Session.query(Sale).filter_by(user_id=user.id).all()
-    payday = next_payday(moment)
-    count, ap_cents, upfront = cycle_totals(sales, payday, comp)
-    cutoff = next_cutoff(moment)
-    return {
-        "next_payday": payday,
-        "next_payday_label": format_payday(payday),
-        "paycheck_count": count,
-        "paycheck_ap": format_money(ap_cents),
-        "paycheck_upfront": format_money(upfront),
-        "cutoff": cutoff,
-        "cutoff_label": format_et(cutoff),
-        "cutoff_iso": cutoff.isoformat(),
-        "countdown": format_countdown(cutoff - moment),
-        "upcoming": [
-            {
-                **row,
-                "label": format_payday(row["payday"]),
-                "upfront": format_money(row["upfront_cents"]),
-                "ap": format_money(row["ap_cents"]),
-            }
-            for row in upcoming_paychecks(sales, moment, comp)
-        ],
-        "bonus_note": BONUS_NOTE,
-        "estimate_note": ESTIMATE_NOTE,
-    }
+def _render_tally(user, day, today):
+    state = snapshot(user.id, day)
+    return render_template(
+        "tally.html",
+        user=user,
+        day=day,
+        today=today,
+        values=state,
+        cards=(
+            ("pickups", "Pick Ups"),
+            ("appointments", "Appointments"),
+            ("sits", "Sits"),
+            ("closes", "Closes"),
+        ),
+    )
 
 
 @bp.get("/")
 @login_required
 def home():
-    user = g.user
-    moment = now()
-    today = as_et(moment).date()
-    comp = load_comp()
-    chosen = resolve_month(request.args.get("month"), today)
-    periods = {}
-    for key in ("today", "week", "year"):
-        start, end = period_bounds(key, today)
-        periods[key] = totals_map([user.id], start, end)[user.id]
-    month_start, month_end = month_bounds(chosen)
-    periods["month"] = totals_map([user.id], month_start, month_end)[user.id]
-    pay = month_pay(periods["month"].ap_cents, comp)
-    today_entry = (
-        Session.query(ActivityEntry).filter_by(user_id=user.id, entry_date=today).one_or_none()
-    )
-    today_closes, today_ap = day_sales(user.id, today)
-    goals = _goals_for(user.id)
-    week_goals = []
-    for key, label, is_money in GOAL_METRICS:
-        goal = goals.get(("week", key))
-        if goal is None:
-            continue
-        actual = _goal_actual(periods["week"], key)
-        ratio = (actual / goal.target) if goal.target else None
-        week_goals.append(
-            {
-                "label": label,
-                "actual": format_money(actual) if is_money else actual,
-                "target": format_money(goal.target) if is_money else goal.target,
-                "width": 0 if not ratio else min(100, round(ratio * 100)),
-                "ratio": ratio,
-            }
-        )
-    return render_template(
-        "dashboard.html",
-        user=user,
-        periods=periods,
-        pay=pay,
-        week_goals=week_goals,
-        months=month_choices(today),
-        selected_month=month_key(chosen),
-        month_label=format_month(chosen),
-        month_open=month_is_open(chosen, today),
-        today_entry=today_entry,
-        today_closes=today_closes,
-        today_ap=today_ap,
-        **_pay_context(user, comp, moment),
-    )
+    today = today_et()
+    day = parse_day(request.args.get("date"), today) or today
+    return _render_tally(g.user, day, today)
+
+
+@bp.post("/tally")
+@login_required
+def tally():
+    user = target_user()
+    today = today_et()
+    day = parse_day(request.form.get("entry_date"), today)
+    wants_json = "application/json" in (request.headers.get("Accept") or "")
+    if day is None:
+        message = "That date is not available."
+        if wants_json:
+            return jsonify({"ok": False, "error": message}), 400
+        flash(message, "error")
+        return redirect(url_for("main.home"))
+    error = apply_action(user.id, day, request.form.get("action") or "", request.form.get("ap"))
+    if error:
+        Session.rollback()
+        if wants_json:
+            return jsonify({"ok": False, "error": error}), 400
+        flash(error, "error")
+        return redirect(url_for("main.home", date=day.isoformat()))
+    Session.commit()
+    state = snapshot(user.id, day)
+    if wants_json:
+        return jsonify({"ok": True, **state})
+    return redirect(url_for("main.home", date=day.isoformat()))
 
 
 @bp.route("/activity", methods=["GET", "POST"])
@@ -179,22 +132,9 @@ def activity():
         entry_date = __import__("datetime").date.fromisoformat(raw_date)
     except ValueError:
         entry_date = today_et()
-    entry = (
-        Session.query(ActivityEntry).filter_by(user_id=user.id, entry_date=entry_date).one_or_none()
-    )
-    closes, ap_cents = day_sales(user.id, entry_date)
-    agents = []
-    if g.user.role == "admin":
-        agents = Session.query(User).filter(User.role == "agent").order_by(User.display_name).all()
-    return render_template(
-        "activity.html",
-        user=user,
-        entry_date=entry_date,
-        entry=entry,
-        closes=closes,
-        ap_cents=ap_cents,
-        agents=agents,
-    )
+    if entry_date > today_et():
+        entry_date = today_et()
+    return _render_tally(user, entry_date, today_et())
 
 
 @bp.get("/history")

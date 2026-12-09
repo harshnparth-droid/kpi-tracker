@@ -31,7 +31,7 @@ def test_login_is_case_insensitive(app, client):
         seed_admin()
     response = login(client, "Harsh", "admin-test-password")
     assert response.status_code == 200
-    assert "My day" in response.get_data(as_text=True)
+    assert "Daily Tracker" in response.get_data(as_text=True)
 
 
 def test_bad_password_and_lockout(app, client):
@@ -85,7 +85,7 @@ def test_change_password(app, client):
     denied = login(client, "nora", "team-test-password")
     assert "incorrect" in denied.get_data(as_text=True).lower()
     allowed = login(client, "NORA", "NewPass1")
-    assert "My day" in allowed.get_data(as_text=True)
+    assert "Daily Tracker" in allowed.get_data(as_text=True)
 
 
 def _token(client, path):

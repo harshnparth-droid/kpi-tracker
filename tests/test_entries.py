@@ -75,8 +75,8 @@ def test_activity_upsert_and_derived_closes(app, client):
     assert "3,900" not in saved.get_data(as_text=True) or "upfront" in saved.get_data(as_text=True).lower()
     page = client.get("/activity?date=2026-12-09")
     text = page.get_data(as_text=True)
-    assert ">2<" in text or "2" in text
-    assert "$10,000" in text
+    assert ">2<" in text or 'data-count="sits">2' in text
+    assert 'value="10,000"' in text
     with app.app_context():
         user = Session.query(User).filter_by(username="maya").one()
         rows = Session.query(ActivityEntry).filter_by(user_id=user.id).all()
@@ -160,10 +160,9 @@ def test_sale_payday_follows_submitted_at(app, client):
         # stored naive UTC: 16:00 EST is 21:00 UTC
         assert sale.submitted_at.hour == 21
         assert sale.submitted_on.isoformat() == "2026-12-09"
-    page = client.get("/")
-    home = page.get_data(as_text=True)
-    assert "Fri Dec 18, 2026" in home
-    assert "$3,900" in home
+    home = client.get("/").get_data(as_text=True)
+    assert "Daily Tracker" in home
+    assert 'value="10,000"' in home
 
 
 def test_early_wednesday_sale_pays_this_friday(client):

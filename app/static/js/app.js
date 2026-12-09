@@ -79,8 +79,40 @@ function initSalePreview() {
   refresh();
 }
 
+function applyTally(data) {
+  Object.entries(data).forEach(([key, value]) => {
+    document.querySelectorAll('[data-count="' + key + '"]').forEach((el) => {
+      el.textContent = String(value);
+    });
+    document.querySelectorAll('[data-dec="' + key + '"]').forEach((button) => {
+      button.disabled = Number(value) <= 0;
+    });
+    document.querySelectorAll('[data-bar="' + key + '"]').forEach((bar) => {
+      if (data.bars && data.bars[key] != null) bar.style.width = data.bars[key] + "%";
+    });
+  });
+  const ap = document.querySelector("[data-ap]");
+  if (ap && document.activeElement !== ap && data.ap_input != null) ap.value = data.ap_input;
+}
+
+function initTally() {
+  document.querySelectorAll("[data-tally]").forEach((form) => {
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const body = event.submitter ? new FormData(form, event.submitter) : new FormData(form);
+      const response = await fetch(form.getAttribute("action"), {
+        method: "POST",
+        body,
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) return;
+      applyTally(await response.json());
+    });
+  });
+}
+
 function initLoading() {
-  document.querySelectorAll("form").forEach((form) => {
+  document.querySelectorAll("form:not([data-tally])").forEach((form) => {
     form.addEventListener("submit", () => {
       const button = form.querySelector("button[type='submit'][data-loading]");
       if (!button) return;
@@ -139,5 +171,6 @@ document.addEventListener("DOMContentLoaded", () => {
   initMoneyInputs();
   initSalePreview();
   initFees();
+  initTally();
   initLoading();
 });

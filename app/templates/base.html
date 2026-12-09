@@ -20,14 +20,11 @@
       </a>
       {% if current_user %}
       <nav class="desktop-nav" aria-label="Primary">
-        <a class="{% if request.endpoint in ['main.home', 'main.activity'] %}is-active{% endif %}" href="{{ url_for('main.home') }}">Home</a>
+        <a class="{% if request.endpoint in ['main.home', 'main.activity', 'main.tally'] %}is-active{% endif %}" href="{{ url_for('main.home') }}">Tally</a>
         <a class="{% if request.endpoint == 'main.leaderboard' %}is-active{% endif %}" href="{{ url_for('main.leaderboard') }}">Leaderboard</a>
-        <a class="{% if request.endpoint == 'bonus.show' %}is-active{% endif %}" href="{{ url_for('bonus.show') }}">Bonus &amp; Pay</a>
-        <a class="{% if request.endpoint and request.endpoint.startswith('setup.') %}is-active{% endif %}" href="{{ url_for('setup.index') }}">Setup</a>
         {% if current_user.role == 'admin' %}
         <a class="{% if request.endpoint and request.endpoint.startswith('admin.') %}is-active{% endif %}" href="{{ url_for('admin.dashboard') }}">Admin</a>
         {% endif %}
-        <a href="{{ url_for('main.more') }}">More</a>
       </nav>
       <form method="post" action="{{ url_for('auth.logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -47,11 +44,9 @@
     {% block content %}{% endblock %}
   </div>
   {% if current_user %}
-  <nav class="tabbar {% if current_user.role == 'admin' %}tabbar-5{% endif %}" aria-label="Primary">
-    <a class="{% if request.endpoint in ['main.home', 'main.activity'] %}is-active{% endif %}" href="{{ url_for('main.home') }}"><span>Home</span></a>
-    <a class="{% if request.endpoint == 'main.leaderboard' %}is-active{% endif %}" href="{{ url_for('main.leaderboard') }}"><span>Board</span></a>
-    <a class="{% if request.endpoint == 'bonus.show' %}is-active{% endif %}" href="{{ url_for('bonus.show') }}" aria-label="Bonus and pay"><span>Bonus</span></a>
-    <a class="{% if request.endpoint and request.endpoint.startswith('setup.') %}is-active{% endif %}" href="{{ url_for('setup.index') }}"><span>Setup</span></a>
+  <nav class="tabbar {% if current_user.role == 'admin' %}tabbar-admin{% endif %}" aria-label="Primary">
+    <a class="{% if request.endpoint in ['main.home', 'main.activity', 'main.tally'] %}is-active{% endif %}" href="{{ url_for('main.home') }}"><span>Tally</span></a>
+    <a class="{% if request.endpoint == 'main.leaderboard' %}is-active{% endif %}" href="{{ url_for('main.leaderboard') }}"><span>Leaderboard</span></a>
     {% if current_user.role == 'admin' %}
     <a class="{% if request.endpoint and request.endpoint.startswith('admin.') %}is-active{% endif %}" href="{{ url_for('admin.dashboard') }}"><span>Admin</span></a>
     {% endif %}

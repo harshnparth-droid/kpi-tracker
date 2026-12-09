@@ -81,10 +81,8 @@ def test_past_months_stay_viewable_and_are_not_rolled_up(app, client):
     assert 'data-user="ben" data-value="100000"' in december
     assert 'data-user="amy" data-value="0"' in december
 
-    home = client.get("/?month=2026-11").get_data(as_text=True)
-    assert "November 2026" in home
-    assert "$10,000" in home
-    assert "Final for this month" in home
+    home = client.get("/").get_data(as_text=True)
+    assert "Daily Tracker" in home
 
     bonus = client.get("/bonus?month=2026-11").get_data(as_text=True)
     assert "Final AP" in bonus

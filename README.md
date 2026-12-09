@@ -21,7 +21,7 @@ Deactivating an agent hides them from the leaderboard and blocks login. Removing
 
 ## What agents log
 
-**Daily activity** (one row per agent per date): dials, pick ups, appointments set, sits, and notes. Closes and annual premium on that date are read-only. They are the count and sum of sales whose submission time falls on that Eastern calendar date.
+**Daily Tracker** is the page after login. It shows one date, today by default, and does not accept a future date. Dials, pick ups, appointments, and sits save on each tap into that day’s activity row. Closes and AP save on each tap into that day’s sales, which is what the leaderboard already totals. Existing logged numbers show up on the date they were entered. Minus stops at zero.
 
 **Log a sale:** submission date and time (defaults to now, Eastern, and can be edited when someone logs later), optional client first name or initials, carrier, product, annual premium, and notes. Each sale is one close and adds its premium. Agents edit and delete their own sales. Harsh can do that for anyone.
 
